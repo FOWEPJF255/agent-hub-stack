@@ -47,3 +47,51 @@ class PreprocessTests(unittest.TestCase):
         self.assertEqual(summary_bytes, len(summary.encode("utf-8")))
         self.assertGreater(raw_bytes, len(raw))
         self.assertGreater(summary_bytes, len(summary))
+
+    def test_file_tree_ignores_blanks_and_non_py_extensions(self):
+        raw = "\n".join([
+            "src/app.py",
+            "  src/helper.py  ",
+            "",
+            "   ",
+            "src/app.pyc",
+            "src/types.pyi",
+            "README.md",
+        ])
+        summary, _, _ = stack_preprocess("file_tree.txt", raw)
+        self.assertEqual(json.loads(summary), {"py_files": 2, "total_lines": 7})
+
+    def test_crlf_and_utf8_bom_inputs_preserve_raw_byte_counts(self):
+        git_raw = "\ufeffcommit abc\r\nAuthor: Alice <a@example.com>\r\n"
+        git_summary, git_bytes, _ = stack_preprocess("git_log.txt", git_raw)
+        self.assertEqual(
+            json.loads(git_summary),
+            {"commit_count": 1, "top_author": "Alice", "unique_authors": 1},
+        )
+        self.assertEqual(git_bytes, len(git_raw.encode("utf-8")))
+
+        log_raw = '\ufeff{"level":"ERROR"}\r\n{"level":"INFO"}\r\n'
+        log_summary, log_bytes, _ = stack_preprocess("access_log.jsonl", log_raw)
+        self.assertEqual(json.loads(log_summary), {"error_count": 1, "lines": 2})
+        self.assertEqual(log_bytes, len(log_raw.encode("utf-8")))
+
+        tree_raw = "\ufeffa.py\r\nb.txt\r\n"
+        tree_summary, tree_bytes, _ = stack_preprocess("file_tree.txt", tree_raw)
+        self.assertEqual(json.loads(tree_summary), {"py_files": 1, "total_lines": 2})
+        self.assertEqual(tree_bytes, len(tree_raw.encode("utf-8")))
+
+    def test_basename_routing_and_unknown_fixture_truncation(self):
+        nested_summary, _, _ = stack_preprocess(
+            "fixtures/git_log_cases/file_tree.txt",
+            "a.py\nb.py\n",
+        )
+        self.assertEqual(json.loads(nested_summary), {"py_files": 2, "total_lines": 2})
+
+        short_raw = "\ufeffhello"
+        short_summary, short_bytes, _ = stack_preprocess("notes.md", short_raw)
+        self.assertEqual(short_summary, "hello")
+        self.assertEqual(short_bytes, len(short_raw.encode("utf-8")))
+
+        long_summary, _, _ = stack_preprocess("notes.md", "x" * 2005)
+        self.assertEqual(len(long_summary), 2003)
+        self.assertTrue(long_summary.endswith("..."))

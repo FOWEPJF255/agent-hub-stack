@@ -60,11 +60,12 @@ def api_config() -> dict[str, str]:
 
 def stack_preprocess(fixture_name: str, raw: str) -> tuple[str, int, int]:
     """Simulate context-mode 'think in code' — only summary enters the prompt."""
-    name = fixture_name.lower()
+    name = Path(fixture_name).name.lower()
+    text = raw.removeprefix("\ufeff")
     if "git_log" in name:
-        commits = len(re.findall(r"^commit ", raw, re.M))
+        commits = len(re.findall(r"^commit ", text, re.M))
         authors: dict[str, int] = {}
-        for m in re.finditer(r"^Author: (.+?) <", raw, re.M):
+        for m in re.finditer(r"^Author: (.+?) <", text, re.M):
             authors[m.group(1)] = authors.get(m.group(1), 0) + 1
         top = max(authors, key=authors.get) if authors else "unknown"
         summary = json.dumps(
@@ -73,7 +74,7 @@ def stack_preprocess(fixture_name: str, raw: str) -> tuple[str, int, int]:
         )
     elif "access_log" in name:
         err = 0
-        for line in raw.splitlines():
+        for line in text.splitlines():
             if not line.strip():
                 continue
             try:
@@ -82,12 +83,12 @@ def stack_preprocess(fixture_name: str, raw: str) -> tuple[str, int, int]:
                 continue
             if isinstance(row, dict) and row.get("level") in ("ERROR", "FATAL"):
                 err += 1
-        summary = json.dumps({"error_count": err, "lines": len(raw.splitlines())})
+        summary = json.dumps({"error_count": err, "lines": len(text.splitlines())})
     elif "file_tree" in name:
-        py = sum(1 for ln in raw.splitlines() if ln.strip().endswith(".py"))
-        summary = json.dumps({"py_files": py, "total_lines": len(raw.splitlines())})
+        py = sum(1 for ln in text.splitlines() if ln.strip().endswith(".py"))
+        summary = json.dumps({"py_files": py, "total_lines": len(text.splitlines())})
     else:
-        summary = raw[:2000] + ("..." if len(raw) > 2000 else "")
+        summary = text[:2000] + ("..." if len(text) > 2000 else "")
     return summary, len(raw.encode("utf-8")), len(summary.encode("utf-8"))
 
 

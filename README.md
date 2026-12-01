@@ -51,7 +51,9 @@ From the repository root, run:
 python -B -m unittest discover -s benchmark -p test_preprocess.py -v
 ```
 
-This command uses Python's standard library and the checked-in fixtures. It compares local summaries with the benchmark ground truth and checks that reported sizes count UTF-8 bytes. The access-log summary counts ERROR and FATAL object records. Malformed JSON and other JSON values are skipped, and the total line count still includes skipped lines.
+This command uses Python's standard library and the checked-in fixtures. It compares local summaries with the benchmark ground truth, validates UTF-8 byte accounting, and strips an optional leading UTF-8 BOM before parsing while keeping raw input byte counts accurate. The access-log summary counts ERROR and FATAL object records; malformed JSON and other JSON values are skipped, and the total line count still includes skipped lines.
+
+Offline checks do not invoke any LLM and do not measure remote API tokens, latency, or model-side answer quality. `.github/workflows/offline-checks.yml` runs this suite on Ubuntu and Windows without API keys or third-party dependencies.
 
 ### Remote model A/B benchmark
 
@@ -61,7 +63,7 @@ Uses `AGENT_API_KEY` / `DEEPSEEK_API_KEY` from env or `../AES/.env`.
 .\stack.ps1 benchmark
 ```
 
-Reports: `benchmark/results/latest.json` — tokens, latency, quality pass rate, baseline vs stack.
+Reports: `benchmark/results/latest.json` — model, prompt/completion/total tokens, API latency, quality pass rate, baseline vs stack. In a standalone checkout without `../AES`, `stack.ps1 benchmark` regenerates `benchmark/fixtures/file_tree.txt` with a deterministic 42-line fallback; keep local fallback outputs uncommitted when comparing against the checked-in baseline.
 
 ## Multi-AI support
 
