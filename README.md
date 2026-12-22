@@ -1,5 +1,9 @@
 # agent-hub-stack
 
+[![Offline Preprocessing Checks](https://github.com/FOWEPJF255/agent-hub-stack/actions/workflows/offline-checks.yml/badge.svg)](https://github.com/FOWEPJF255/agent-hub-stack/actions/workflows/offline-checks.yml)
+[![Release](https://img.shields.io/github/v/release/FOWEPJF255/agent-hub-stack)](https://github.com/FOWEPJF255/agent-hub-stack/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#license)
+
 Token-efficient Cursor / Agent workflow: **context-mode** + **markitdown** + MCP + Skill + hooks.
 
 One command install. A/B benchmark included.
