@@ -32,5 +32,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run standard-library preprocessing tests
-        run: python -B -m unittest discover -s benchmark -p test_preprocess.py -v
+      - name: Run standard-library preprocessing and report tests
+        run: python -B -m unittest discover -s benchmark -p "test_*.py" -v
+
+      - name: Smoke test offline compression report CLI
+        run: python -B benchmark/compress_report.py --format markdown

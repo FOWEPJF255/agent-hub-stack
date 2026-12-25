@@ -47,13 +47,16 @@ Skill: `.cursor/skills/agent-hub-stack/SKILL.md` — trigger: `/stack`, `省toke
 
 ## Benchmark
 
-### Offline preprocessing checks
+### Offline preprocessing checks & compression report
 
 From the repository root, run:
 
 ```powershell
-python -B -m unittest discover -s benchmark -p test_preprocess.py -v
+python -B -m unittest discover -s benchmark -p "test_*.py" -v
+python -B benchmark/compress_report.py --format markdown
 ```
+
+You can also emit machine-readable metrics with `--format json --output benchmark/results/offline_report.json`. Token numbers in the offline report are deterministic heuristic estimates (`ascii/4 + non_ascii/1.5`, rounded up) and do not claim to match billed API tokenizer counts.
 
 This command uses Python's standard library and the checked-in fixtures. It compares local summaries with the benchmark ground truth, validates UTF-8 byte accounting, and strips an optional leading UTF-8 BOM before parsing while keeping raw input byte counts accurate. The access-log summary counts ERROR and FATAL object records; malformed JSON and other JSON values are skipped, and the total line count still includes skipped lines.
 
